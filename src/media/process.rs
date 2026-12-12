@@ -5,9 +5,9 @@ use std::{
     fmt,
     io::{self, Read, Write},
     path::Path,
-    process::{Child, Command, ExitStatus, Stdio},
+    process::{Child, ChildStdout, Command, ExitStatus, Stdio},
     sync::atomic::{AtomicBool, Ordering},
-    thread::{self, JoinHandle},
+    thread::{self, ScopedJoinHandle},
     time::{Duration, Instant},
 };
 
@@ -109,6 +109,21 @@ pub fn run_to<W: Write + Send + 'static>(
     cancelled: &AtomicBool,
     mut stdout: W,
 ) -> Result<(W, Vec<u8>), ProcessError> {
+    run_reader(program, args, None, timeout, cancelled, |mut pipe| {
+        io::copy(&mut pipe, &mut stdout)?;
+        stdout.flush()?;
+        Ok(stdout)
+    })
+}
+
+pub(crate) fn run_reader<T: Send>(
+    program: &Path,
+    args: &[&OsStr],
+    working_dir: Option<&Path>,
+    timeout: Duration,
+    cancelled: &AtomicBool,
+    read_stdout: impl FnOnce(ChildStdout) -> io::Result<T> + Send,
+) -> Result<(T, Vec<u8>), ProcessError> {
     if !program.is_absolute() {
         return Err(ProcessError::RelativeProgram);
     }
@@ -128,57 +143,61 @@ pub fn run_to<W: Write + Send + 'static>(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if let Some(working_dir) = working_dir {
+        command.current_dir(working_dir);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
 
-    let mut child = command.spawn().map_err(ProcessError::Io)?;
-    let mut stdout_pipe = child.stdout.take().expect("stdout wurde als Pipe geöffnet");
-    let stderr_pipe = child.stderr.take().expect("stderr wurde als Pipe geöffnet");
-    let mut supervisor = Supervisor { child };
-    let stdout_reader = thread::Builder::new().spawn(move || {
-        io::copy(&mut stdout_pipe, &mut stdout)?;
-        stdout.flush()?;
-        Ok(stdout)
-    });
-    let mut stdout_reader = match stdout_reader {
-        Ok(reader) => Reader::new("stdout", reader),
-        Err(error) => {
-            supervisor.reap(true)?;
-            return Err(ProcessError::Io(error));
-        }
-    };
-    let stderr_reader = thread::Builder::new().spawn(move || read_stderr(stderr_pipe));
-    let mut stderr_reader = match stderr_reader {
-        Ok(reader) => Reader::new("stderr", reader),
-        Err(error) => {
-            let reaped = supervisor.reap(true);
-            let _ = stdout_reader.finish();
-            reaped?;
-            return Err(ProcessError::Io(error));
-        }
-    };
+    let child = command.spawn().map_err(ProcessError::Io)?;
+    thread::scope(|scope| {
+        let mut child = child;
+        let stdout_pipe = child.stdout.take().expect("stdout wurde als Pipe geöffnet");
+        let stderr_pipe = child.stderr.take().expect("stderr wurde als Pipe geöffnet");
+        let mut supervisor = Supervisor { child };
+        let stdout_reader =
+            thread::Builder::new().spawn_scoped(scope, move || read_stdout(stdout_pipe));
+        let mut stdout_reader = match stdout_reader {
+            Ok(reader) => Reader::new("stdout", reader),
+            Err(error) => {
+                supervisor.reap(true)?;
+                return Err(ProcessError::Io(error));
+            }
+        };
+        let stderr_reader =
+            thread::Builder::new().spawn_scoped(scope, move || read_stderr(stderr_pipe));
+        let mut stderr_reader = match stderr_reader {
+            Ok(reader) => Reader::new("stderr", reader),
+            Err(error) => {
+                let reaped = supervisor.reap(true);
+                let _ = stdout_reader.finish();
+                reaped?;
+                return Err(ProcessError::Io(error));
+            }
+        };
 
-    let watched = supervisor.watch(
-        started,
-        timeout,
-        cancelled,
-        &mut stdout_reader,
-        &mut stderr_reader,
-    );
-    let status = supervisor.reap(watched.is_err());
-    let stdout = stdout_reader.finish();
-    let stderr = stderr_reader.finish();
-    let status = status?;
-    watched?;
-    let stdout = stdout?;
-    let stderr = stderr?;
-    if !status.success() {
-        return Err(ProcessError::Exit { status, stderr });
-    }
-    Ok((stdout, stderr))
+        let watched = supervisor.watch(
+            started,
+            timeout,
+            cancelled,
+            &mut stdout_reader,
+            &mut stderr_reader,
+        );
+        let status = supervisor.reap(watched.is_err());
+        let stdout = stdout_reader.finish();
+        let stderr = stderr_reader.finish();
+        let status = status?;
+        watched?;
+        let stdout = stdout?;
+        let stderr = stderr?;
+        if !status.success() {
+            return Err(ProcessError::Exit { status, stderr });
+        }
+        Ok((stdout, stderr))
+    })
 }
 
 struct Supervisor {
@@ -191,8 +210,8 @@ impl Supervisor {
         started: Instant,
         timeout: Duration,
         cancelled: &AtomicBool,
-        stdout: &mut Reader<W>,
-        stderr: &mut Reader<Vec<u8>>,
+        stdout: &mut Reader<'_, W>,
+        stderr: &mut Reader<'_, Vec<u8>>,
     ) -> Result<(), ProcessError> {
         loop {
             check_stop(started, timeout, cancelled)?;
@@ -232,14 +251,14 @@ fn check_stop(
     Ok(())
 }
 
-struct Reader<T> {
+struct Reader<'scope, T> {
     stream: &'static str,
-    thread: Option<JoinHandle<io::Result<T>>>,
+    thread: Option<ScopedJoinHandle<'scope, io::Result<T>>>,
     output: Option<T>,
 }
 
-impl<T> Reader<T> {
-    fn new(stream: &'static str, thread: JoinHandle<io::Result<T>>) -> Self {
+impl<'scope, T> Reader<'scope, T> {
+    fn new(stream: &'static str, thread: ScopedJoinHandle<'scope, io::Result<T>>) -> Self {
         Self {
             stream,
             thread: Some(thread),
@@ -248,7 +267,11 @@ impl<T> Reader<T> {
     }
 
     fn poll(&mut self) -> Result<(), ProcessError> {
-        if self.thread.as_ref().is_some_and(JoinHandle::is_finished) {
+        if self
+            .thread
+            .as_ref()
+            .is_some_and(ScopedJoinHandle::is_finished)
+        {
             self.output = Some(self.finish()?);
         }
         Ok(())

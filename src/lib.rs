@@ -5,5 +5,6 @@
 use {egui_plot as _, rfd as _};
 
 pub mod domain;
+pub mod jobs;
 pub mod media;
 pub mod ui;
