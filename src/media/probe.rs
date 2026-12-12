@@ -54,6 +54,25 @@ pub fn probe(
     timeout: Duration,
     cancelled: &AtomicBool,
 ) -> Result<MediaInfo, ProbeError> {
+    read_probe(ffprobe, input, timeout, cancelled, false)
+}
+
+pub(crate) fn export_output(
+    ffprobe: &Path,
+    input: &Path,
+    timeout: Duration,
+    cancelled: &AtomicBool,
+) -> Result<MediaInfo, ProbeError> {
+    read_probe(ffprobe, input, timeout, cancelled, true)
+}
+
+fn read_probe(
+    ffprobe: &Path,
+    input: &Path,
+    timeout: Duration,
+    cancelled: &AtomicBool,
+    strict: bool,
+) -> Result<MediaInfo, ProbeError> {
     let mut args = [
         "-v",
         "error",
@@ -67,7 +86,13 @@ pub fn probe(
     .to_vec();
     args.push(input.as_os_str());
     let output = process::run(ffprobe, &args, timeout, cancelled).map_err(ProbeError::Process)?;
-    parse(&output.stdout)
+    if strict && !String::from_utf8_lossy(&output.stderr).trim().is_empty() {
+        return Err(ProbeError::Process(ProcessError::Reader {
+            stream: "stderr",
+            source: std::io::Error::other(String::from_utf8_lossy(&output.stderr).into_owned()),
+        }));
+    }
+    parse_media(&output.stdout, strict)
 }
 
 type Fields = Map<String, Value>;
@@ -76,6 +101,10 @@ type Fields = Map<String, Value>;
 ///
 /// Fehlende Werte bleiben optional. Defektes JSON und ungültige Feldwerte liefern Fehler.
 pub fn parse(json: &[u8]) -> Result<MediaInfo, ProbeError> {
+    parse_media(json, false)
+}
+
+fn parse_media(json: &[u8], strict: bool) -> Result<MediaInfo, ProbeError> {
     let document: Document = serde_json::from_slice(json).map_err(ProbeError::Json)?;
     let mut info = MediaInfo {
         format_duration_us: duration(&document.format)?,
@@ -87,6 +116,7 @@ pub fn parse(json: &[u8]) -> Result<MediaInfo, ProbeError> {
                 info.video_streams.push(stream.video()?);
             }
             Some("audio") => info.audio_streams.push(stream.audio()?),
+            _ if strict => return Err(ProbeError::InvalidField("zusätzliche Ausgabespur")),
             _ => {}
         }
     }

@@ -1,4 +1,10 @@
-//! Belege aus kompakten FFprobe-Paket- und Framezeilen.
+//! Belege aus FFprobe-Paket- und Frameausgaben.
+
+mod audio;
+mod format;
+mod records;
+
+pub(crate) use format::FrameFormat;
 
 use std::{
     ffi::OsStr,
@@ -134,6 +140,8 @@ struct Fields {
     duration: Option<i64>,
     present: bool,
     discard: bool,
+    corrupt: bool,
+    flags: bool,
 }
 
 fn parse_line(line: &str) -> io::Result<Fields> {
@@ -145,7 +153,11 @@ fn parse_line(line: &str) -> io::Result<Fields> {
         match key {
             "pts" => fields.pts = number(key, value)?.filter(|&value| valid_pts(value)),
             "duration" => fields.duration = number(key, value)?,
-            "flags" => fields.discard = value.contains('D'),
+            "flags" => {
+                fields.flags = !value.is_empty() && value != "N/A";
+                fields.discard = value.contains('D');
+                fields.corrupt = value.contains('C');
+            }
             "dts" | "best_effort_timestamp" => (),
             _ => continue,
         }
@@ -189,6 +201,43 @@ impl Probe<'_> {
         )
     }
 
+    pub fn output_packets(
+        &self,
+        check: impl Fn(usize, i64, i64) -> io::Result<()> + Sync,
+    ) -> Result<VideoPackets, ProcessError> {
+        self.run("-show_packets", "packet=pts,dts,duration,flags", |input| {
+            let mut found = VideoPackets::default();
+            for line in input.lines() {
+                check_cancelled(self.cancelled)?;
+                let fields = parse_line(&line?)?;
+                let (Some(pts), Some(duration)) = (fields.pts, fields.duration) else {
+                    return Err(io::Error::other("PTS oder Dauer eines Videopakets fehlt."));
+                };
+                if !fields.flags
+                    || fields.discard
+                    || fields.corrupt
+                    || found.count != 0 && found.end != pts
+                {
+                    return Err(io::Error::other(
+                        "Ungültige oder nicht zusammenhängende Videopakete.",
+                    ));
+                }
+                check(found.count, pts, duration)?;
+                if found.count == 0 {
+                    found.first = pts;
+                }
+                found.end = pts
+                    .checked_add(duration)
+                    .ok_or_else(|| io::Error::other("Überlauf der Videopaketdauer."))?;
+                found.count += 1;
+            }
+            if found.count == 0 {
+                return Err(io::Error::other("Keine Videopakete in der Ausgabe."));
+            }
+            Ok(found)
+        })
+    }
+
     fn run<T: Send>(
         &self,
         show: &str,
@@ -211,16 +260,35 @@ impl Probe<'_> {
         .map(OsStr::new)
         .to_vec();
         args.push(self.source.as_os_str());
-        process::run_reader(
+        let (value, stderr) = process::run_reader(
             self.program,
             &args,
             None,
             self.timeout,
             self.cancelled,
             |pipe| read(BufReader::new(pipe)),
-        )
-        .map(|(value, _)| value)
+        )?;
+        no_diagnostics(stderr)?;
+        Ok(value)
     }
+}
+
+#[derive(Default)]
+pub(crate) struct VideoPackets {
+    pub count: usize,
+    pub first: i64,
+    pub end: i64,
+}
+
+fn no_diagnostics(stderr: Vec<u8>) -> Result<(), ProcessError> {
+    let stderr = String::from_utf8_lossy(&stderr);
+    if !stderr.trim().is_empty() {
+        return Err(ProcessError::Reader {
+            stream: "stderr",
+            source: io::Error::other(stderr.trim().to_owned()),
+        });
+    }
+    Ok(())
 }
 
 #[cfg(test)]

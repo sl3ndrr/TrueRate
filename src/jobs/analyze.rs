@@ -232,7 +232,7 @@ fn file_state(path: &Path) -> io::Result<(u64, SystemTime)> {
     Ok((metadata.len(), metadata.modified()?))
 }
 
-fn verify_source(source: &Source) -> JobResult<()> {
+pub(super) fn verify_source(source: &Source) -> JobResult<()> {
     let current = source.original_path.canonicalize().map_err(source_error)?;
     let key = &source.key;
     if current != key.path

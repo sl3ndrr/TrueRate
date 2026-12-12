@@ -1,6 +1,7 @@
 //! Ausführung eines einzelnen Laufs und Synchronisation von Abbruch und Freigabe.
 
 use std::{
+    collections::HashMap,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -11,11 +12,15 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::{domain::diff::Threshold, media::tools::ToolPaths};
+use crate::{
+    domain::diff::Threshold,
+    media::tools::{ToolCapabilities, ToolPaths},
+};
 
 use super::{
-    AnalysisRequest, Event, JobRun, Outcome, Progress, Status,
+    AnalysisRequest, Event, ExportRequest, JobRun, Outcome, Progress, Status,
     analyze::{Analyzer, JobResult},
+    export::{self, Assessment, Profile},
     workspace::Cache,
 };
 
@@ -41,7 +46,15 @@ impl Cancellation {
         }
     }
 
-    fn publish(&self) -> bool {
+    pub fn is_cancelled(&self) -> bool {
+        self.state.load(Ordering::Acquire) == CANCELLING
+    }
+
+    pub fn signal(&self) -> &AtomicBool {
+        &self.signal
+    }
+
+    pub fn publish(&self) -> bool {
         self.state
             .compare_exchange(RUNNING, PUBLISHING, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
@@ -51,6 +64,7 @@ impl Cancellation {
 pub(super) enum Task {
     Analyze(AnalysisRequest),
     Recompute(JobRun, Threshold),
+    Export(ExportRequest, Assessment),
 }
 
 impl Task {
@@ -58,6 +72,7 @@ impl Task {
         match self {
             Self::Analyze(request) => request.run,
             Self::Recompute(run, _) => *run,
+            Self::Export(request, _) => request.run,
         }
     }
 }
@@ -69,6 +84,7 @@ pub(super) struct Shared {
     pub events: Sender<Event>,
     pub progress: SyncSender<Progress>,
     pub last_progress: Mutex<Option<Instant>>,
+    pub tested: Mutex<HashMap<Profile, Arc<ToolCapabilities>>>,
 }
 
 pub(super) struct Completion {
@@ -79,6 +95,7 @@ pub(super) struct Completion {
 pub(super) struct Active {
     pub run: JobRun,
     pub decoding: bool,
+    pub exporting: bool,
     pub stop: Arc<Cancellation>,
     pub thread: JoinHandle<Completion>,
 }
@@ -90,11 +107,40 @@ pub(super) fn spawn(
 ) -> std::io::Result<Active> {
     let run = task.run();
     let decoding = matches!(task, Task::Analyze(_));
+    let exporting = matches!(task, Task::Export(..));
     let stop = Arc::new(Cancellation::default());
     let signal = Arc::clone(&stop);
     let thread = thread::Builder::new()
-        .name("truerate-analyse".into())
+        .name("truerate-job".into())
         .spawn(move || {
+            if let Task::Export(request, assessment) = task {
+                let outcome = export::run(
+                    &request,
+                    &assessment,
+                    cache.as_deref(),
+                    &shared,
+                    &signal,
+                    |status| {
+                        let _ = shared.events.send(Event::Status { run, status });
+                    },
+                    |frames, encode_permille| {
+                        send_progress(
+                            &shared,
+                            Progress {
+                                run,
+                                frames,
+                                total_frames: None,
+                                from_cuda: false,
+                                encode_permille,
+                            },
+                        )
+                    },
+                );
+                return Completion {
+                    outcome,
+                    cache: None,
+                };
+            }
             let result = execute(task, cache, &shared, &signal);
             if signal.publish() {
                 match result {
@@ -117,6 +163,7 @@ pub(super) fn spawn(
     Ok(Active {
         run,
         decoding,
+        exporting,
         stop,
         thread,
     })
@@ -149,6 +196,7 @@ fn execute(
                             frames,
                             total_frames,
                             from_cuda,
+                            encode_permille: None,
                         },
                     );
                 })?;
@@ -159,6 +207,7 @@ fn execute(
             let cache = cache.ok_or("Für diesen Eintrag ist keine Messreihe vorhanden.")?;
             Ok((analyzer.recompute(&cache, threshold)?, None))
         }
+        Task::Export(..) => unreachable!("Export wird getrennt ausgeführt"),
     }
 }
 

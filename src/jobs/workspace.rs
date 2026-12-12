@@ -25,8 +25,12 @@ pub(super) struct WorkDir(PathBuf);
 
 impl WorkDir {
     pub fn create(root: &Path, purpose: &str) -> io::Result<Self> {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
         fs::create_dir_all(root)?;
+        Self::create_in(root, purpose)
+    }
+
+    fn create_in(root: &Path, purpose: &str) -> io::Result<Self> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = root.canonicalize()?;
         loop {
             let number = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -56,6 +60,76 @@ impl Drop for WorkDir {
         if !self.0.as_os_str().is_empty() {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+}
+
+pub(super) struct ExportDir {
+    path: PathBuf,
+    files: Vec<PathBuf>,
+}
+
+impl ExportDir {
+    pub fn create(target: &Path) -> io::Result<Self> {
+        let mut dir = WorkDir::create_in(target, "truerate-export")?;
+        let path = std::mem::take(&mut dir.0);
+        Ok(Self {
+            path,
+            files: Vec::new(),
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn create_file(&mut self, name: &str) -> io::Result<(PathBuf, File)> {
+        let path = self.path.join(name);
+        let file = File::create_new(&path)?;
+        self.files.push(path.clone());
+        Ok((path, file))
+    }
+
+    pub fn tool_output(&mut self, name: &str) -> io::Result<PathBuf> {
+        let path = self.path.join(name);
+        match fs::symlink_metadata(&path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.files.push(path.clone());
+                Ok(path)
+            }
+            Err(error) => Err(error),
+            Ok(_) => Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "Temporärer Dateiname ist belegt.",
+            )),
+        }
+    }
+
+    pub fn close(mut self) -> io::Result<()> {
+        self.clean()
+    }
+
+    fn clean(&mut self) -> io::Result<()> {
+        let mut failure = None;
+        for path in self.files.drain(..) {
+            if let Err(error) = fs::remove_file(path)
+                && error.kind() != io::ErrorKind::NotFound
+            {
+                failure.get_or_insert(error);
+            }
+        }
+        let path = std::mem::take(&mut self.path);
+        if !path.as_os_str().is_empty()
+            && let Err(error) = fs::remove_dir(path)
+        {
+            failure.get_or_insert(error);
+        }
+        failure.map_or(Ok(()), Err)
+    }
+}
+
+impl Drop for ExportDir {
+    fn drop(&mut self) {
+        let _ = self.clean();
     }
 }
 

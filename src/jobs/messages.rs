@@ -6,8 +6,9 @@ use crate::domain::{
     cadence::CadenceAssessment,
     diff::Threshold,
     media::MediaInfo,
+    plan::VfrMode,
     stats::{Dominant, SecondWindow},
-    time::{Stamp, VideoSpan},
+    time::{Rate, Stamp, VideoSpan},
 };
 
 /// Stabile Kennung eines Listeneintrags.
@@ -63,6 +64,32 @@ pub struct AnalysisRequest {
     pub threshold: Threshold,
 }
 
+use crate::media::encode::EncodeOptions;
+
+/// Modus für einen Export der zuletzt bestätigten Analyse.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ExportMode {
+    /// Hält die bestätigten Inhaltsbilder an ihren Original-PTS.
+    Vfr(VfrMode),
+    /// Sampelt alle Quellbilder auf der exakten Rate in Bildern pro Sekunde.
+    Cfr(Rate),
+}
+
+/// Eingefrorene Ausgabeeinstellungen und Generation für einen Export.
+#[derive(Debug)]
+pub struct ExportRequest {
+    /// Neuer Lauf mit derselben Eintragskennung und höherer Generation.
+    pub run: JobRun,
+    /// Abgeschlossene Analyse oder Neubewertung, die den Export belegt.
+    pub analysis: JobRun,
+    /// Bereits existierender Zielordner für Arbeitsverzeichnis und Freigabe.
+    pub target_directory: PathBuf,
+    /// Zeitprofil der Ausgabe.
+    pub mode: ExportMode,
+    /// Encoder, Qualität und Container.
+    pub options: EncodeOptions,
+}
+
 /// Nicht blockierend an die FIFO-Steuerung übermittelte Befehle.
 #[derive(Debug)]
 pub enum Request {
@@ -76,6 +103,8 @@ pub enum Request {
         /// Neue inklusive Schwelle zur Duplikaterkennung.
         threshold: Threshold,
     },
+    /// Reiht den Export einer aktuellen, abgeschlossenen Bewertung ein.
+    Export(ExportRequest),
     /// Bricht genau den angegebenen Lauf ab, falls er noch abbrechbar ist.
     Cancel(JobRun),
     /// Bricht alle wartenden und den aktiven abbrechbaren Lauf ab.
@@ -84,7 +113,7 @@ pub enum Request {
     Shutdown,
 }
 
-/// Zwischenzustand eines Analyselaufs.
+/// Zwischenzustand eines Joblaufs.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Status {
     /// Wartet in der FIFO.
@@ -97,9 +126,31 @@ pub enum Status {
     RestartingOnCpu,
     /// Bewertet bereits vorhandene Messwerte.
     Recomputing,
+    /// Kodiert die temporäre Ausgabe.
+    Encoding,
+    /// Prüft Ausgabe, Bild- und Audiozeitachse.
+    VerifyingOutput,
+    /// Legt den endgültigen Dateinamen an. Der Lauf ist nicht mehr abbrechbar.
+    Publishing,
 }
 
-/// Verlustbehafteter Zwischenstand der Dekodierung.
+impl Status {
+    /// Deutsche Kurzbezeichnung des Zustands.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Waiting => "Wartet",
+            Self::CheckingSource => "Prüft Quelle",
+            Self::Analyzing => "Analysiert",
+            Self::RestartingOnCpu => "Analysiert erneut auf der CPU",
+            Self::Recomputing => "Bewertet neu",
+            Self::Encoding => "Kodiert",
+            Self::VerifyingOutput => "Prüft Ausgabe",
+            Self::Publishing => "Freigabe",
+        }
+    }
+}
+
+/// Verlustbehafteter Zwischenstand der Dekodierung oder Kodierung.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Progress {
     /// Lauf, zu dem der Zähler gehört.
@@ -110,12 +161,17 @@ pub struct Progress {
     pub total_frames: Option<u64>,
     /// Der Zähler gehört zum CUDA-Versuch.
     pub from_cuda: bool,
+    /// FFmpeg-Fortschritt in Tausendsteln beim Export. 999 ist der höchste Zwischenstand.
+    pub encode_permille: Option<u16>,
 }
 
 impl Progress {
     /// Liefert einen Fortschrittsanteil unter 1,0 oder einen unbestimmten Stand.
     /// Die Freigabe des Ergebnisses wird durch das Endereignis signalisiert.
     pub fn fraction(self) -> Option<f64> {
+        if let Some(value) = self.encode_permille {
+            return Some(f64::from(value.min(999)) / 1000.0);
+        }
         self.total_frames
             .filter(|&total| total > 0 && (self.frames as u128) < u128::from(total))
             .map(|total| (self.frames as f64 / total as f64).min(0.999))
@@ -178,9 +234,14 @@ pub struct Metrics {
 pub enum Outcome {
     /// Analyse abgeschlossen. Die Zeitbelege bestimmen die Exportfreigabe.
     Ready(Box<ReadyAnalysis>),
+    /// Geprüfte Ausgabe wurde freigegeben. Das signalisiert 100 % Exportfortschritt.
+    Exported {
+        /// Endgültiger Pfad auf dem gewählten Zielvolume.
+        path: PathBuf,
+    },
     /// Abbruch abgeschlossen.
     Cancelled,
-    /// Analyse fehlgeschlagen. Enthält eine Meldung für die Oberfläche.
+    /// Lauf fehlgeschlagen. Enthält eine Meldung für die Oberfläche.
     Failed(String),
 }
 
@@ -194,6 +255,13 @@ pub enum Event {
         run: JobRun,
         /// Gegenwärtiger Zustand.
         status: Status,
+    },
+    /// Warnung zur Bereinigung eines Jobordners.
+    Warning {
+        /// Eintrag und Generation.
+        run: JobRun,
+        /// Konkretes Problem bei der Bereinigung.
+        message: String,
     },
     /// Endzustand nach Prozessende, Reader-Joins und Aufräumen.
     Finished {

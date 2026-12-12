@@ -49,7 +49,7 @@ pub enum Container {
 }
 
 impl Container {
-    fn extension(self) -> &'static str {
+    pub(crate) fn extension(self) -> &'static str {
         match self {
             Self::Mp4 => "mp4",
             Self::Matroska => "mkv",

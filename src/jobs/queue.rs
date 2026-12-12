@@ -15,14 +15,15 @@ use std::{
 use crate::media::tools::ToolPaths;
 
 use super::{
-    Event, JobId, JobRun, Outcome, Progress, Request, Status,
+    Event, ExportRequest, JobId, JobRun, Outcome, Progress, Request, Status,
+    export::Assessment,
     worker::{self, Active, Shared, Task},
     workspace::Cache,
 };
 
 const CONTROL_POLL: Duration = Duration::from_millis(10);
 
-/// Zugang zur Analyse-FIFO mit separaten Kanälen für Ereignisse und Fortschritt.
+/// Zugang zur Job-FIFO mit separaten Kanälen für Ereignisse und Fortschritt.
 /// Die Steuerung besitzt höchstens einen aktiven Jobthread.
 pub struct JobQueue {
     requests: SyncSender<Request>,
@@ -45,6 +46,7 @@ impl JobQueue {
             events: events_out,
             progress: progress_out,
             last_progress: Mutex::default(),
+            tested: Mutex::default(),
         });
         thread::Builder::new()
             .name("truerate-warteschlange".into())
@@ -87,7 +89,10 @@ struct Controller {
 #[derive(Default)]
 struct Generations {
     latest: Option<u64>,
+    observed: Option<u64>,
     decode: Option<u64>,
+    assessment: Option<u64>,
+    ready: Option<Assessment>,
 }
 
 impl Controller {
@@ -161,6 +166,7 @@ impl Controller {
                 }
             }
             Request::Recompute { run, threshold } => self.enqueue(Task::Recompute(run, threshold)),
+            Request::Export(request) => self.enqueue_export(request),
             Request::Cancel(run) => {
                 if self.is_latest(run) {
                     self.cancel_pending(|queued| queued.run() == run);
@@ -179,12 +185,15 @@ impl Controller {
         let run = task.run();
         let generations = self.generations.entry(run.id).or_default();
         if generations
-            .latest
+            .observed
             .is_some_and(|seen| run.generation <= seen)
         {
             return;
         }
+        generations.observed = Some(run.generation);
         generations.latest = Some(run.generation);
+        generations.assessment = Some(run.generation);
+        generations.ready = None;
         let decoding = matches!(task, Task::Analyze(_));
         if decoding {
             generations.decode = Some(run.generation);
@@ -192,9 +201,46 @@ impl Controller {
         }
         // Eine Neubewertung übernimmt die Messreihe eines vorher eingereihten Decodes.
         self.cancel_pending(|queued| {
-            queued.run().id == run.id && (decoding || matches!(queued, Task::Recompute(..)))
+            queued.run().id == run.id
+                && (decoding || matches!(queued, Task::Recompute(..) | Task::Export(..)))
         });
         self.cancel_active(|active| active.run.id == run.id && (decoding || !active.decoding));
+        self.waiting(task);
+    }
+
+    fn enqueue_export(&mut self, request: ExportRequest) {
+        let run = request.run;
+        let generations = self.generations.entry(run.id).or_default();
+        if generations
+            .observed
+            .is_some_and(|seen| run.generation <= seen)
+        {
+            return;
+        }
+        generations.observed = Some(run.generation);
+        let assessment = generations.ready.clone().filter(|_| {
+            request.analysis.id == run.id
+                && generations.assessment == Some(request.analysis.generation)
+        });
+        let Some(assessment) = assessment else {
+            // Eine abgelehnte Anfrage darf den laufenden Decode oder die Neubewertung
+            // weder verdrängen noch deren Generation für einen gezielten Abbruch sperren.
+            self.send(Event::Finished {
+                run,
+                outcome: Outcome::Failed("Export benötigt eine aktuelle abgeschlossene Bewertung mit geprüfter Zeitachse.".into()),
+            });
+            return;
+        };
+        generations.latest = Some(run.generation);
+        self.cancel_pending(|queued| {
+            queued.run().id == run.id && matches!(queued, Task::Export(..))
+        });
+        self.cancel_active(|active| active.run.id == run.id && active.exporting);
+        self.waiting(Task::Export(request, assessment));
+    }
+
+    fn waiting(&mut self, task: Task) {
+        let run = task.run();
         self.pending.push_back(task);
         self.send(Event::Status {
             run,
@@ -236,7 +282,7 @@ impl Controller {
             Ok(active) => self.active = Some(active),
             Err(error) => self.send(Event::Finished {
                 run,
-                outcome: Outcome::Failed(format!("Analyse-Thread konnte nicht starten: {error}")),
+                outcome: Outcome::Failed(format!("Jobthread konnte nicht starten: {error}")),
             }),
         }
     }
@@ -259,9 +305,15 @@ impl Controller {
                 {
                     self.cache.insert(run.id, Arc::new(cache));
                 }
+                if let Outcome::Ready(ready) = &completion.outcome
+                    && let Some(generations) = self.generations.get_mut(&run.id)
+                    && generations.assessment == Some(run.generation)
+                {
+                    generations.ready = Assessment::from_ready(ready);
+                }
                 completion.outcome
             }
-            Err(_) => Outcome::Failed("Der Analyse-Thread ist fehlgeschlagen.".into()),
+            Err(_) => Outcome::Failed("Der Jobthread ist fehlgeschlagen.".into()),
         };
         self.send(Event::Finished { run, outcome });
     }
