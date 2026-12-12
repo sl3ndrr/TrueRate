@@ -3,5 +3,6 @@
 pub mod cadence;
 pub mod diff;
 pub mod media;
+pub mod plan;
 pub mod stats;
 pub mod time;
