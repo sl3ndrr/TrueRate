@@ -2,7 +2,8 @@
 #![forbid(unsafe_code)]
 
 // Das Startprofil bindet diese Crates für die nachfolgenden Pakete ein.
-use {egui_plot as _, rfd as _, serde as _, serde_json as _};
+use {egui_plot as _, rfd as _};
 
 pub mod domain;
+pub mod media;
 pub mod ui;

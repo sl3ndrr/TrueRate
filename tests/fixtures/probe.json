@@ -1,0 +1,46 @@
+{
+  "streams": [
+    {
+      "index": 0, "codec_type": "video", "codec_name": "mjpeg",
+      "width": 600, "height": 600, "disposition": {"default": 1, "attached_pic": 1}
+    },
+    {
+      "index": 1, "codec_type": "video", "codec_name": "h264",
+      "avg_frame_rate": "0/0", "r_frame_rate": "0/0", "time_base": "N/A",
+      "sample_aspect_ratio": "0:1", "tags": {"rotate": "180"},
+      "start_pts": "N/A", "duration_ts": "N/A", "nb_frames": "N/A"
+    },
+    {
+      "index": 2, "codec_type": "audio", "codec_name": "aac", "codec_tag_string": "mp4a",
+      "sample_rate": "48000", "channels": 2, "channel_layout": "stereo",
+      "time_base": "1/48000", "start_pts": -1024, "start_time": "-0.021333",
+      "duration_ts": 96160, "duration": "2.003333", "nb_frames": "94",
+      "tags": {"language": "deu"}, "disposition": {"default": 1}
+    },
+    {
+      "index": 3, "codec_type": "video", "codec_name": "h264",
+      "codec_tag_string": "avc1", "codec_tag": "0x31637661",
+      "width": 1920, "height": 1080, "sample_aspect_ratio": "4:4",
+      "pix_fmt": "yuv420p", "bits_per_raw_sample": "8", "field_order": "progressive",
+      "color_space": "bt709", "color_transfer": "bt709", "color_primaries": "bt709",
+      "color_range": "tv", "chroma_location": "left",
+      "avg_frame_rate": "60000/1001", "r_frame_rate": "60000/1001", "time_base": "1/60000",
+      "start_pts": 1001, "duration_ts": 120120, "nb_frames": "120",
+      "disposition": {"default": 1, "attached_pic": 0}, "tags": {"rotate": "90"},
+      "side_data_list": [
+        {"side_data_type": "Display Matrix", "displaymatrix": "matrix", "rotation": -90},
+        {"side_data_type": "Content light level metadata", "max_content": 1000}
+      ]
+    },
+    {
+      "index": 4, "codec_type": "subtitle", "codec_name": "mov_text"
+    },
+    {
+      "index": 5, "codec_type": "audio", "codec_name": "ac3", "sample_rate": "48000",
+      "channels": 6, "channel_layout": "5.1(side)", "time_base": "1/48000",
+      "start_pts": "0", "start_time": "0.000000", "duration_ts": "N/A", "nb_frames": "N/A",
+      "tags": {"language": "eng"}
+    }
+  ],
+  "format": {"duration": "2.019683"}
+}
