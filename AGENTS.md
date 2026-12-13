@@ -49,7 +49,24 @@ cargo fmt --all -- --check
 cargo check
 cargo test
 cargo clippy -- -D warnings
+cargo clippy --all-targets --locked -- -D warnings
 ```
 
 Prüfe Änderungen an Abhängigkeiten mit `cargo tree -d` und führe
 `Cargo.lock` im Repository. Melde fehlende Prüfvoraussetzungen.
+
+## Medientests und Windows-CI
+
+- Halte die normale Testsuite unabhängig von FFmpeg und Netzwerkzugriffen.
+  Markiere reale Medienfälle mit `#[ignore]` und erzeuge eigene Fixtures aus
+  lavfi in exklusiven temporären Ordnern. Füge keine Clips oder Medienwerkzeuge
+  zum Repository hinzu.
+- Setze für lokale Medienfälle `TRUERATE_FFMPEG_DIR` auf den Ordner des
+  Werkzeugpaars. Starte die CPU-Medienfälle mit
+  `cargo test --locked --test e2e -- --ignored --nocapture --skip gpu_when_requested`.
+  Der GPU-Fall erfordert `TRUERATE_TEST_GPU=1` und funktionsfähige Hardware.
+- Prüfe reale Ausgabezeitachsen und Audioinhalte unabhängig vom Produktverifier.
+  Halte CI-Downloads versioniert und prüfe das Archiv gegen den veröffentlichten
+  SHA-256. Fehlende Pflichtvoraussetzungen müssen den Medienjob fehlschlagen lassen.
+- Dokumentiere gemessene Abnahmeergebnisse, Grenzen und ausstehende Prüfungen
+  in [docs/acceptance.md](docs/acceptance.md).

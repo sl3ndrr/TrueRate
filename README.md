@@ -59,6 +59,62 @@ Arbeitsverzeichnis aufgerufen werden. Es verwendet die Versionen aus
 - Unter 1180 logischen Punkten öffnet sich der Export über die Kopfleiste.
   Unter 900 logischen Punkten liegt auch die Warteschlange in einer eigenen Ansicht.
 
+## Diagnosen und Grenzen
+
+- Unter **Einstellungen** FFmpeg und FFprobe aus demselben Build wählen und
+  erneut prüfen. Bei einem blockierten Export den Grund in der Exportansicht
+  und die kopierbaren Fehlerdetails prüfen. VFR braucht den Filter `fsync`,
+  CFR den Filter `fps`. Beide Profile brauchen den Bitstreamfilter `setts`
+  und einen funktionsfähigen Encoder.
+- **Abbrechen** stoppt den laufenden Auftrag bis zum Beginn der Freigabe.
+  Exportiere in einen beschreibbaren Ordner auf einem Volume mit Hardlinks.
+  Bei einem belegten Namen erhöht TrueRate den Dateisuffix. Ein Fehler bei
+  der Freigabe kann von Dateisystem oder Zugriffsrechten kommen.
+- Exporte setzen belegte PTS und ein belegtes Videoende sowie progressive
+  Bilder mit konstantem Pixelformat und konstanten Farbparametern voraus.
+  Lange native Lücken können kompatibles VFR sperren. CFR prüft die Änderung
+  der Laufzeit gegen die kürzere Quell- oder Zielperiode.
+- Die Ausgabeprofile schreiben MP4 oder MKV. MKV erfordert exakt darstellbare
+  Zeitwerte auf dem Millisekundenraster. Audio bleibt Stream-Copy. Spuren mit
+  unpassendem Codec oder ungesicherter Zeitachse können den Export sperren.
+  Die CPU ist der Referenzpfad. CUDA und NVENC hängen von Treiber, Hardware,
+  Quellformat und FFmpeg-Build ab.
+
+Die Zeitregeln stehen in [Exportzeitpläne](docs/timing.md). Die getestete
+Formatmatrix und Messergebnisse stehen in [Abnahme TR-08](docs/acceptance.md).
+
+## Lokale Tests
+
+Die normale Suite nutzt für Medienprozesse lokale Testprogramme und benötigt
+weder FFmpeg noch Testvideos. Bei bereits gecachten Rust-Abhängigkeiten läuft
+sie mit `cargo test --locked --offline` ohne Netzwerk. Die Medienfälle
+sind als ignoriert markiert und erzeugen ihre Clips beim Lauf mit FFmpeg/lavfi.
+
+~~~powershell
+cargo fmt --all -- --check
+cargo check
+cargo test --locked --offline
+cargo clippy --all-targets --locked -- -D warnings
+
+$env:TRUERATE_FFMPEG_DIR = 'C:\Werkzeuge\ffmpeg-9.1-essentials_build\bin'
+cargo test --locked --test e2e -- --ignored --nocapture --skip gpu_when_requested
+~~~
+
+Verwende einen Hardlink-fähigen temporären Ordner. Falls nötig, gib mit
+`TRUERATE_TEST_TEMP` einen bestehenden beschreibbaren Ordner auf einem
+geeigneten Volume an. Die Tests erzeugen und entfernen darunter ihre eigenen
+Unterordner. Für den zusätzlichen NVIDIA-Fall mit tatsächlich nutzbarem
+CUDA-Decode und beiden NVENC-Encodern:
+
+~~~powershell
+$env:TRUERATE_TEST_GPU = '1'
+cargo test --locked --test e2e gpu_when_requested -- --ignored --nocapture
+~~~
+
+`TRUERATE_FFMPEG_DIR` ist für die Medienfälle erforderlich. Der
+[CI-Workflow](.github/workflows/ci.yml) zeigt Download, SHA-256 und
+Voraussetzungen des Referenzbuilds.
+
 ## Durchgeführte Sichtprüfungen für TR-07
 
 Die Anwendung lief auf Windows mit lokalem FFmpeg und FFprobe. Die Prüfdaten
