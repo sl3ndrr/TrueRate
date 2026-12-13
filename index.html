@@ -3,47 +3,252 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="TrueRate analysiert die effektive Bildrate von Videos lokal unter Windows 11.">
-  <title>TrueRate · Video-Bildratenanalyse</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      font-family: system-ui, sans-serif;
-      background: #101923;
-      color: #eef4f8;
-    }
-    body { margin: 0; }
-    main {
-      max-width: 39rem;
-      margin: 0 auto;
-      padding: clamp(4rem, 14vh, 9rem) 1.5rem 3rem;
-    }
-    h1 { margin: 0; font-size: clamp(3rem, 10vw, 5rem); letter-spacing: -.06em; }
-    p { line-height: 1.65; }
-    .intro { font-size: 1.25rem; }
-    .note { color: #b7c8d6; }
-    nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 2rem; }
-    a { color: #9de7dc; text-underline-offset: .2em; }
-    .download {
-      padding: .65rem 1rem;
-      border-radius: .4rem;
-      background: #9de7dc;
-      color: #101923;
-      font-weight: 650;
-      text-decoration: none;
-    }
-    a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-  </style>
+  <title>TrueRate – Effektive Bildrate unter Windows analysieren</title>
+  <meta name="description" content="Wie oft ändert sich dein Videobild? TrueRate schätzt die effektive Bildrate, erkennt Duplikate und prüft VFR- und CFR-Exporte lokal unter Windows 11 x64.">
+  <meta name="theme-color" content="#0b1018">
+  <link rel="canonical" href="https://sl3ndrr.github.io/TrueRate/">
+  <link rel="icon" href="./assets/logo.svg">
+  <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/alpen.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./timeline.css">
+  <script defer src="./site.js"></script>
 </head>
-<body>
+<body id="oben">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.52-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.13-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.82 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.79.12 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M3 10V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M2 22l13-13M7 9h8v8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M14 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5zM14 2v5h5m-11 7 3 3 5-6"/></symbol>
+  </svg>
+  <a class="skip" href="#ueberblick">Zum Inhalt</a>
+  <header>
+    <div class="wrap bar">
+      <a href="#oben" class="brand"><img src="./assets/logo.svg" width="39" height="34" alt="">TrueRate</a>
+      <nav id="nav" aria-label="Hauptnavigation">
+        <a href="#ueberblick" aria-current="location">Überblick</a>
+        <a href="#analyse">Analyse</a>
+        <a href="#export">Export</a>
+        <a href="#installation">Installation</a>
+        <a href="#technik">Technik &amp; Tests</a>
+      </nav>
+      <a href="https://github.com/sl3ndrr/TrueRate" class="button github-link"><svg aria-hidden="true" class="i github"><use href="#i-github"/></svg> GitHub <svg aria-hidden="true" class="i external"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/sl3ndrr/TrueRate/releases/latest" class="button mini primary"><svg aria-hidden="true" class="i download"><use href="#i-download"/></svg> Download</a>
+      <button id="menu" aria-label="Menü öffnen" aria-expanded="false" aria-controls="nav"><svg aria-hidden="true" class="i menu"><use href="#i-menu"/></svg><svg aria-hidden="true" class="i x"><use href="#i-x"/></svg></button>
+    </div>
+  </header>
   <main>
-    <h1>TrueRate</h1>
-    <p class="intro">Analysiere die effektive Bildrate deiner Videos lokal unter Windows 11 x64 und exportiere sie mit variabler oder fester Bildrate.</p>
-    <p class="note">Die Projektseite ist im Aufbau. Das aktuelle Release enthält den Download und die Hinweise zur Einrichtung von FFmpeg und FFprobe.</p>
-    <nav aria-label="Projektlinks">
-      <a class="download" href="https://github.com/sl3ndrr/TrueRate/releases/latest">Zum Windows-Download</a>
-      <a href="https://github.com/sl3ndrr/TrueRate">Repository auf GitHub</a>
-    </nav>
+    <section id="ueberblick" class="hero" aria-labelledby="titel">
+      <div class="wrap hero-grid">
+        <div class="pitch">
+          <div class="eyebrow"><svg aria-hidden="true" class="i wave"><use href="#i-wave"/></svg> Lokale Videoanalyse</div>
+          <h1 id="titel">Wie viele neue<br> Bilder stecken in<br> <span>deinem Video?</span></h1>
+          <p>TrueRate erkennt Bildwechsel und schätzt die effektive Bildrate. Exportiere dein Video mit variabler oder fester Bildrate und kontrolliere das Ergebnis im Prüfbericht.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/sl3ndrr/TrueRate/releases/latest"><svg aria-hidden="true" class="i download"><use href="#i-download"/></svg> Für Windows herunterladen</a>
+            <a class="button" href="#technik"><svg aria-hidden="true" class="i code"><use href="#i-code"/></svg> Technik &amp; Tests</a>
+          </div>
+          <a class="requirements" href="#installation"><svg aria-hidden="true" class="i windows"><use href="#i-windows"/></svg> Windows 11 x64 · FFmpeg und FFprobe separat</a>
+        </div>
+        <figure class="panel" aria-labelledby="caption">
+          <figcaption id="caption"><svg aria-hidden="true" class="i chart"><use href="#i-chart"/></svg> Bildratenanalyse <a href="#analyse">Vereinfachtes Beispiel</a></figcaption>
+          <div class="timeline">
+            <button type="button" id="play" hidden aria-label="Beispiel in Zeitlupe abspielen" title="Beispiel in Zeitlupe abspielen"><svg aria-hidden="true" class="i play"><use href="#i-play"/></svg><svg aria-hidden="true" class="i pause"><use href="#i-pause"/></svg></button>
+            <div class="ruler" aria-hidden="true"><span>0 ms</span><span>33,3 ms</span><span>66,7 ms</span><span>100 ms</span></div>
+            <div class="track blue"><svg aria-hidden="true" class="i film"><use href="#i-film"/></svg> Stream</div>
+            <div class="frames blue" role="img" aria-label="Sechs Frames im Stream, A A B B C C">
+              <b>A</b><b>A</b><b>B</b><b>B</b><b>C</b><b>C</b>
+            </div>
+            <div class="track mint"><svg aria-hidden="true" class="i layers"><use href="#i-layers"/></svg> Inhalt</div>
+            <div class="frames mint" role="img" aria-label="Neue Inhalte, A an Position eins, B an Position drei und C an Position fünf">
+              <b>A</b><i></i><b>B</b><i></i><b>C</b><i></i>
+            </div>
+            <div class="cursor" hidden>
+              <span></span>
+              <input type="range" min="0" max="5" value="2" aria-label="Einzelbild auf der Zeitachse auswählen">
+            </div>
+          </div>
+          <dl class="stats">
+            <div><dt>Stream</dt><dd class="blue">60 <small>fps</small></dd></div>
+            <div><dt>Effektiv <span>(geschätzt)</span></dt><dd class="mint">30 <small>fps</small></dd></div>
+            <div><dt>Duplikate</dt><dd>50 <small>%</small></dd></div>
+          </dl>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block wrap" id="analyse" aria-labelledby="analyse-titel">
+      <div class="split">
+        <div>
+          <div class="eyebrow">Analyse</div>
+          <h2 id="analyse-titel">60 fps im Stream, <br><span>30 neue Bilder pro Sekunde</span></h2>
+          <p>Im Beispiel erscheint jedes Bild zweimal hintereinander. Der Stream liefert 60 Frames pro Sekunde. Zählt man bei jedem Paar nur das erste Bild, bleiben 30 neue Bilder pro Sekunde.</p>
+          <a class="source" href="https://github.com/sl3ndrr/TrueRate/blob/main/docs/acceptance.md#bestandene-medienfälle">Medientest auf GitHub <svg aria-hidden="true" class="i external"><use href="#i-external"/></svg></a>
+        </div>
+        <figure class="evidence">
+          <figcaption>Eine Sekunde im Testclip</figcaption>
+          <div class="blue">Stream <strong>60 Frames</strong></div>
+          <div class="ticks" aria-hidden="true"></div>
+          <div class="mint">Inhalt <strong>30 Inhaltsbilder</strong></div>
+          <div class="ticks half" aria-hidden="true"></div>
+          <p>4 s · MP4/H.264 · Stereo-AAC (44,1 kHz) · Schwelle 0<br>240 Eingangsframes, 120 Inhaltsbilder, 50 % Duplikate.</p>
+        </figure>
+      </div>
+      <h3 class="sub">So analysierst du dein Video</h3>
+      <div class="three steps">
+        <article><svg aria-hidden="true" class="i import"><use href="#i-import"/></svg><h4>Video hinzufügen</h4>
+          <p>Ziehe eine oder mehrere Dateien ins Fenster. In der Warteschlange kannst du die Reihenfolge ändern und alle Videos zusammen analysieren.</p></article>
+        <article><svg aria-hidden="true" class="i settings"><use href="#i-settings"/></svg><h4>Schwelle einstellen</h4>
+          <p>Die Erkennungsschwelle legt fest, wie stark sich zwei Bilder unterscheiden müssen, damit das zweite als neu zählt. Klicke auf <strong>Analysieren</strong>.</p></article>
+        <article><svg aria-hidden="true" class="i chart"><use href="#i-chart"/></svg><h4>Bildwechsel prüfen</h4>
+          <p>Lies den Duplikatanteil ab. Zwei Diagramme teilen sich Zeitachse und Cursor. Zoome hinein, um einzelne Stellen in beiden Ansichten zu vergleichen.</p></article>
+      </div>
+      <p class="note">Bei Standbildern oder wenig Bewegung kann eine eindeutige Exportempfehlung fehlen. <a class="source" href="https://github.com/sl3ndrr/TrueRate/blob/main/src/domain/cadence.rs">Wie TrueRate den Rhythmus bewertet <svg aria-hidden="true" class="i external"><use href="#i-external"/></svg></a></p>
+    </section>
+
+    <section class="block tinted" id="export" aria-labelledby="export-titel">
+      <div class="wrap">
+        <div class="eyebrow">Export</div>
+        <h2 id="export-titel">Welcher Export passt?</h2>
+        <p>Mit variabler Bildrate (VFR) behältst du die Zeitpunkte der ausgewählten Bilder bei. Für Schnittprogramme mit fester Zielbildrate eignet sich eine konstante Bildrate (CFR).</p>
+        <div class="three modes">
+          <article>
+            <div class="pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <h3>VFR strikt</h3>
+            <p>Wenn die Originalzeitpunkte zählen, behält TrueRate das erste Bild und jeden erkannten Wechsel. Bei einer Pause bleibt das letzte Bild stehen.</p>
+          </article>
+          <article>
+            <div class="pattern held" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <h3>VFR player-kompatibel</h3>
+            <p>Für Player, die bei langen Pausen stocken, ergänzt TrueRate bei Abständen über 500 ms Haltebilder. Dazu braucht es passende Zeitpunkte in der Quelle.</p>
+          </article>
+          <article>
+            <div class="pattern regular" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <h3>CFR</h3>
+            <p>Wähle eine feste Rate, etwa 30 fps. TrueRate nimmt dafür Bilder aus dem Original in einem gleichmäßigen Takt. Das kann die Laufzeit leicht verändern.</p>
+          </article>
+        </div>
+        <div class="report"><svg aria-hidden="true" class="i report"><use href="#i-report"/></svg><div><h3>Vor und nach dem Export</h3>
+          <p>Vor dem Start siehst du die geplante Änderung der Videolaufzeit. Für einen Stapelexport wählst du <strong>Alle bereiten exportieren</strong>. Danach zeigt der Prüfbericht, ob Zeitstempel und Ton die Prüfung bestanden haben, wie sich die Laufzeit geändert hat und wie groß die Datei ist.</p>
+          <a class="source" href="https://github.com/sl3ndrr/TrueRate#analyse-und-export">Analyse und Export im Detail <svg aria-hidden="true" class="i external"><use href="#i-external"/></svg></a>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="block wrap split" id="installation" aria-labelledby="install-titel">
+      <div>
+        <div class="eyebrow">Installation</div>
+        <h2 id="install-titel">In drei Schritten starten</h2>
+        <p>Du brauchst Windows 11 x64 und ein separat entpacktes FFmpeg-Paket. Die Analyse läuft lokal auf deinem Rechner.</p>
+        <a href="https://github.com/sl3ndrr/TrueRate/releases/latest" class="button primary"><svg aria-hidden="true" class="i download"><use href="#i-download"/></svg> Für Windows herunterladen</a>
+      </div>
+      <ol class="setup">
+        <li><h3>TrueRate entpacken</h3>Öffne das <a href="https://github.com/sl3ndrr/TrueRate/releases/latest">aktuelle Release</a> und lade unter <strong>Assets</strong> das Windows-x64-ZIP herunter. Entpacke es vollständig und starte <code>truerate.exe</code>.</li>
+        <li><h3>FFmpeg und FFprobe verbinden</h3>Entpacke das <a href="https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip">getestete FFmpeg-9.1-Paket (ZIP)</a>. Wähle in TrueRate unter <strong>Einstellungen → Ordner wählen</strong> den Ordner <code>bin</code> mit <code>ffmpeg.exe</code> und <code>ffprobe.exe</code> aus demselben Build.</li>
+        <li><h3>Erste Analyse starten</h3>Ziehe dein Video ins Fenster und klicke auf <strong>Analysieren</strong>. Bei Problemen hilft die <a href="https://github.com/sl3ndrr/TrueRate#download-für-windows-11-x64">Einrichtungsanleitung</a>.</li>
+      </ol>
+    </section>
+
+    <section id="technik" class="block tinted" aria-labelledby="technik-titel">
+      <div class="wrap">
+        <div class="eyebrow"><svg aria-hidden="true" class="i code"><use href="#i-code"/></svg> Dokumentation</div>
+        <h2 id="technik-titel">Technik &amp; Tests</h2>
+        <nav class="toc" aria-label="Technische Themen">
+          <a href="#methode">Methode</a><a href="#zeit">Zeitregeln</a><a href="#architektur">Architektur</a><a href="#formate">Kompatibilität</a><a href="#tests">Prüffälle</a>
+        </nav>
+        <article class="docs" id="methode">
+          <h3>Vom Frame zur Schätzung</h3>
+          <div>
+            <p>FFmpeg dekodiert die Bilder für die Analyse in 8-Bit-Graustufen mit 320 × 180 Pixeln. TrueRate vergleicht jeden Frame mit seinem direkten Vorgänger. Für jedes Pixel zählt der Betrag der Grauwertdifferenz. Der Mittelwert über alle Pixel heißt MAD.</p>
+            <p>Das erste Bild zählt immer. Liegt die MAD <strong>auf oder unter der Schwelle</strong>, gilt das Folgebild als Wiederholung. Eine kleine Bewegung in einer Bildecke kann im Mittel untergehen. Bei niedriger Schwelle kann schon leichtes Rauschen als Wechsel zählen.</p>
+            <p class="formula">120 ausgewählte Inhaltsbilder ÷ 4 s Videodauer = <strong>30 effektive fps</strong></p>
+            <p>Die Rate ist eine Schätzung über die gesamte Videozeitachse. TrueRate wertet die zeitlichen Abstände im Stream, das Muster der Wiederholungen und den Rhythmus der Inhaltsbilder getrennt aus.</p>
+            <div class="links"><a href="https://github.com/sl3ndrr/TrueRate/blob/main/src/media/raw.rs">Dekodierung</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/src/domain/diff.rs">Differenzmessung</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/src/domain/stats.rs">Statistik</a></div>
+          </div>
+        </article>
+        <article class="docs" id="zeit">
+          <h3>Zeitregeln und Freigabe</h3>
+          <div>
+            <p>Präsentationszeitstempel (PTS) legen fest, wann ein Bild sichtbar wird. Der Export setzt bestätigte Original-PTS und ein belegtes Videoende voraus. TrueRate rechnet mit Brüchen, damit auch Raten wie <code>30000/1001</code> exakt bleiben.</p>
+            <p>VFR verwendet die ausgewählten Inhaltsbilder. CFR tastet alle Originalbilder auf einem festen Zeitraster ab. Die absolute Laufzeitänderung muss kleiner als die kürzere der beiden Bildperioden von Quelle und Ziel bleiben.</p>
+            <p>TrueRate übernimmt den Ton per Stream-Copy, also ohne erneutes Kodieren. Erst wenn die Ausgabezeitachse und die übernommenen Audiospuren die Prüfung bestanden haben, gibt TrueRate die Datei frei.</p>
+            <div class="links"><a href="https://github.com/sl3ndrr/TrueRate/blob/main/docs/timing.md">Exportzeitpläne</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/src/jobs/export/verification.rs">Prüfung der Ausgabe</a></div>
+          </div>
+        </article>
+        <article class="docs" id="architektur">
+          <h3>Architektur</h3>
+          <div>
+            <ol class="flow" aria-label="Ablauf eines Exports">
+              <li>Video</li><li>Lokale Medienanalyse</li><li>Zeitmodell</li><li>Exportplan</li><li>Verifizierte Datei</li>
+            </ol>
+            <p>TrueRate nutzt Rust (Edition 2024) mit <code>eframe</code> und <code>egui</code> für die native Oberfläche. FFmpeg und FFprobe laufen als lokale Prozesse.</p>
+            <dl class="modules">
+              <dt>media</dt><dd>Startet die Medienwerkzeuge und liest ihre Ausgaben.</dd>
+              <dt>domain</dt><dd>Berechnet Bildwechsel, Zeitmodelle und Exportpläne.</dd>
+              <dt>jobs</dt><dd>Koordiniert Aufträge, Abbruch, Prüfung und Freigabe.</dd>
+              <dt>ui</dt><dd>Zeigt den Ablauf und nimmt Eingaben entgegen.</dd>
+            </dl>
+            <div class="links"><a href="https://github.com/sl3ndrr/TrueRate/blob/main/Cargo.toml">Abhängigkeiten</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/AGENTS.md#zuständigkeiten">Zuständigkeiten im Code</a></div>
+          </div>
+        </article>
+        <article class="docs" id="formate">
+          <h3>Kompatibilität</h3>
+          <div>
+            <p>Die Ausgabe ist als MP4 oder MKV möglich. Der Export erfordert progressive Bilder mit konstantem Pixelformat und konstanten Farbparametern. Bei MKV müssen die Zeitwerte von Video und Ton exakt auf das Millisekundenraster passen.</p>
+            <table>
+              <caption>Auszug aus der lokalen Abnahme TR-08</caption>
+              <thead><tr><th>Prüfung</th><th>Getestete Kombinationen</th></tr></thead>
+              <tbody>
+                <tr><th>CPU-Analyse</th><td>Je 20 Bilder in MP4/H.264, MOV/HEVC, MKV/AV1, AVI/H.264 ohne B-Frames und WebM/VP9.</td></tr>
+                <tr><th>MP4</th><td>H.264 mit Stereo-AAC als Eingabe für alle drei Modi. Separater HEVC-Export mit exakter CFR von 30000/1001 fps.</td></tr>
+                <tr><th>MKV</th><td>Stumme AV1-Quelle als H.264 mit 20 fps (CFR) exportiert. MKV mit Ton und MKV-VFR blieben offen.</td></tr>
+              </tbody>
+            </table>
+            <p>Die Exporttests decken progressive SDR-Quellen ab. Für AVI und WebM ist nur die Analyse belegt. HDR, Interlacing, Untertitel und andere Audiocodecs als AAC waren nicht Teil der Prüfung.</p>
+            <p>Die CPU ist der Referenzpfad. CUDA-Decoding und NVENC hängen von Quellformat, Hardware, Treiber und FFmpeg-Build ab. Die Abnahme belegt CUDA für H.264 sowie NVENC für H.264 und HEVC bei CFR/MP4 auf einer GeForce RTX 5070 mit Treiber 621.47.</p>
+            <div class="links"><a href="https://github.com/sl3ndrr/TrueRate/blob/main/docs/acceptance.md#bestandene-medienfälle">Testmatrix</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/docs/acceptance.md#grenzen-und-ausgelassene-kombinationen">Grenzen der Abnahme</a><a href="https://github.com/sl3ndrr/TrueRate#diagnosen-und-grenzen">Diagnosen</a></div>
+          </div>
+        </article>
+        <article class="docs" id="tests">
+          <h3>Prüffälle nachstellen</h3>
+          <div>
+            <p>Die sechs CPU-Medientests erzeugen ihre Clips selbst. Öffne PowerShell im Projektordner von <code>main</code> mit der <a href="https://github.com/sl3ndrr/TrueRate#voraussetzungen-für-den-eigenen-build">Rust-Buildumgebung</a> unter Windows 11 x64. Passe den Werkzeugpfad an. Der temporäre Ordner muss Hardlinks unterstützen.</p>
+            <div class="snippet">
+              <button type="button" id="copy" hidden><svg aria-hidden="true" class="i copy"><use href="#i-copy"/></svg> <span aria-live="polite">Kopieren</span></button>
+              <pre><code>$env:TRUERATE_FFMPEG_DIR = 'C:\Werkzeuge\ffmpeg-9.1-essentials_build\bin'
+cargo test --locked --test e2e -- --ignored --nocapture --skip gpu_when_requested</code></pre>
+            </div>
+            <h4>Bildpaare mit Ton</h4>
+            <p>Der Test erzeugt aus dem synthetischen FFmpeg-Testmuster <code>testsrc2</code> (320 × 180, 30 fps) einen 60-fps-Stream mit Bildpaaren. Bei Schwelle 0 ergeben 240 Frames in 4 s genau 120 Inhaltsbilder und 50 % Duplikate. Beide VFR-Modi und CFR 30 liefern je 120 Bilder in 4 s. Die AAC-Pakete bleiben gleich.</p>
+            <h4>Variable Zeitstempel und lange Schlussstandzeit</h4>
+            <p>Der stumme Testclip endet bei 2.000 ms. Striktes VFR zeigt Bilder bei 0, 100, 200 und 300 ms. Der kompatible Modus ergänzt Haltebilder bei 800, 1.300 und 1.800 ms. Beide Ausgaben enden zum selben Zeitpunkt.</p>
+            <div class="links"><a href="https://github.com/sl3ndrr/TrueRate/blob/main/tests/e2e.rs">Testcode</a><a href="https://github.com/sl3ndrr/TrueRate#lokale-tests">Testumgebung</a><a href="https://github.com/sl3ndrr/TrueRate/blob/main/docs/acceptance.md">Abnahme TR-08</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
   </main>
+  <footer class="wrap">
+    <a href="#oben" class="brand"><img src="./assets/logo.svg" width="32" height="28" alt="">TrueRate</a>
+    <a href="https://github.com/sl3ndrr/TrueRate"><svg aria-hidden="true" class="i github"><use href="#i-github"/></svg> GitHub</a>
+    <a href="https://github.com/sl3ndrr/TrueRate/releases/latest">Download</a>
+    <a href="#oben">Nach oben <svg aria-hidden="true" class="i up"><use href="#i-up"/></svg></a>
+  </footer>
 </body>
 </html>

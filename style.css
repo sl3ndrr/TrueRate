@@ -1,0 +1,230 @@
+@font-face {
+  font-family: Inter;
+  src: url("./assets/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --bg: #0b1018;
+  --mint: #57e3c0;
+  --blue: #8fb4ff;
+  --text: #f5f8fe;
+  --copy: #b7c5d8;
+  --line: #273344;
+  --bar: 80px;
+  font: 16px/1.65 Inter, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  scroll-padding-top: var(--bar);
+}
+* { box-sizing: border-box }
+body,h1,h2,h3,h4,figure,dl,dd,p,pre,ol { margin: 0 }
+[hidden] { display: none !important }
+::selection { color: #0b1018; background: var(--mint) }
+:focus-visible { outline: 3px solid #ffda92; outline-offset: 4px }
+.wrap { width: min(88%, 1264px); margin-inline: auto }
+a { color: var(--mint); text-underline-offset: .23em }
+a:hover { color: white }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0 }
+.i { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+.blue { color: var(--blue) }
+.mint, h1 span, h2 span { color: var(--mint) }
+.skip { position: fixed; top: -8rem; left: 1rem; padding: .6rem 1rem; z-index: 20; background: var(--bg) }
+.skip:focus { top: 1rem }
+header { position: sticky; top: 0; z-index: 10; background: #0a1019f7; border-bottom: 1px solid #ffffff17 }
+.bar, .brand, .bar nav, .button, .eyebrow, .requirements, .source, footer, footer a, .actions, .links, .toc { display: flex; align-items: center }
+.bar { height: calc(var(--bar) - 1px); justify-content: space-between }
+.bar a, .button, .requirements, .source, footer a, .links a, .toc a { text-decoration: none }
+.brand { color: white; font-size: 1.6rem; letter-spacing: -.05em; font-weight: 730; gap: .55rem }
+.bar nav { gap: clamp(22px, 2.8vw, 48px); height: 100% }
+.bar nav a { display: grid; align-items: center; position: relative; height: 100%; color: #c1ccdc; font-size: .94rem; font-weight: 520 }
+.bar nav a:hover, .bar nav [aria-current] { color: var(--mint) }
+.bar nav [aria-current]::after { content: ""; height: 2px; position: absolute; inset: auto 0 -1px; background: currentColor }
+.button {
+  display: inline-flex; gap: .64rem; justify-content: center; background: #111b29cc;
+  border: 1px solid #435269; color: var(--text); font-weight: 610; line-height: 1.3;
+  border-radius: 9px; font-size: .98rem; letter-spacing: -.015em; padding: 0 1.3rem; min-height: 54px;
+}
+.button:hover { border-color: #9cb3cc; background: #1d2b3d }
+.primary { background: var(--mint); color: #071d20; border-color: transparent; font-weight: 680 }
+.primary:hover { color: #081923; background: #83f5d8; border-color: transparent }
+.github-link { min-height: 41px; font-size: .91rem; padding: 0 .92rem; gap: .53rem; border-color: #334154; background: transparent }
+.github-link .external { width: 1em; color: var(--copy) }
+#menu, .mini { display: none }
+.hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line) }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, var(--bg) 2%, #0b1018ed 21%, #0b1018ad 38%, transparent 65%),
+    linear-gradient(0deg, var(--bg) 1%, #0b10189e 20%, transparent 64%),
+    url("./assets/alpen.webp") center top / 100% auto no-repeat;
+}
+.hero-grid, .split { display: grid; grid-template-columns: 45% 51%; justify-content: space-between; align-items: center }
+.hero-grid { padding-block: clamp(68px, 6.3vw, 100px) clamp(70px, 6vw, 96px) }
+.eyebrow { font-size: .775rem; text-transform: uppercase; letter-spacing: .15em; color: var(--mint); font-weight: 690; gap: .7rem }
+.eyebrow:not(:has(svg))::before { content: ""; width: 27px; height: 2px; background: currentColor }
+.eyebrow .i { width: 22px; height: 22px; stroke-width: 2.25 }
+h1,h2,h3,h4 { line-height: 1.14; letter-spacing: -.045em; font-weight: 670; text-wrap: balance }
+h1 { font-size: clamp(3rem, 5vw, 4.5rem); line-height: 1.055; letter-spacing: -.046em; word-spacing: .025em; margin: 24px 0; font-weight: 700; text-wrap: initial }
+p, .setup { color: var(--copy); text-wrap: pretty }
+.pitch p { max-width: 29em; font-size: clamp(1.02rem,1.31vw,1.18rem); line-height: 1.62; color: #c0cede; letter-spacing: -.008em }
+.actions { gap: 14px; margin: 32px 0 16px; flex-wrap: wrap }
+.requirements { gap: 9px; color: #a9bace; font-size: .84rem; width: fit-content }
+.requirements .i { width: 17px }
+.requirements:hover, .source:hover, .links a:hover, .toc a:hover { text-decoration: underline }
+.block { padding-block: clamp(65px, 6vw, 96px) }
+.tinted { background: #101823; border-block: 1px solid var(--line) }
+h2 { font-size: clamp(2.15rem, 3.2vw, 3rem); margin: 16px 0 22px }
+h3,.sub { font-size: 1.4rem; letter-spacing: -.03em }
+h4, .three h3, .setup h3, .report h3 { font-size: 1.16rem; letter-spacing: -.025em; font-weight: 630; line-height: 1.35; color: var(--text) }
+strong { color: var(--text); font-weight: 610 }
+.source, .links, .toc { gap: 5px; font-weight: 550; font-size: .925rem; width: fit-content; margin-top: 20px }
+.source .external { width: 1.08em }
+.split p, #export .wrap>p { font-size: 1.06rem; max-width: 50rem }
+.evidence { border-left: 1px solid var(--line); padding-left: 10% }
+.evidence figcaption { font-size: 1.1rem; font-weight: 600; letter-spacing: -.02em }
+.evidence div:not(.ticks) { display: flex; justify-content: space-between; margin-block: 15px 7px; font-size: .94rem; font-weight: 550 }
+.evidence strong { color: inherit }
+.evidence p { font-size: .9rem; margin-top: 20px }
+.ticks { height: 32px; background: linear-gradient(90deg, var(--blue) 54%, transparent 54%) 0 0 / calc(100% / 60) }
+.half { background: linear-gradient(90deg, var(--mint) 27%, transparent 27% 50%, #253043 50% 77%, transparent 77%) 0 0 / calc(100% / 30) }
+.sub { margin: 64px 0 28px; padding-top: 48px; border-top: 1px solid var(--line); font-size: 1.7rem }
+.three { display: grid; gap: 4%; grid-template-columns: repeat(3, 1fr) }
+.three .i, .report .i { color: var(--mint); width: 27px; height: 27px; margin-bottom: 14px }
+.three p,.report p { margin-top: 10px }
+.note { margin-top: 30px; font-size: .92rem }
+.note .source { display: inline-flex; margin: 0 0 0 4px }
+.modes { margin-block: 42px; gap: 20px }
+.modes article { border-radius: 14px; padding: clamp(20px, 2.1vw, 32px); background: #141f2e; border: 1px solid #2b3c51 }
+.pattern { display: flex; align-items: center; margin: 0 0 26px; height: 38px; background: linear-gradient(#354659,#354659) center/100% 1px no-repeat }
+.pattern i { height: 100%; width: 2.8%; border-radius: 2px; background: var(--mint) }
+.pattern i+i { margin-left: 9% }
+.pattern i:nth-child(3) { margin-left: 16% }
+.pattern i:nth-child(4) { margin-left: 48% }
+.held i:nth-child(n+4) { margin-left: 14.13% }
+.held i:nth-child(4),.held i:nth-child(5) { height: 75%; background: transparent; border: 1px dashed var(--mint) }
+.regular { justify-content: space-between }
+.pattern.regular i { margin: 0; background: var(--blue) }
+.report { display: flex; gap: 18px; max-width: 58rem }
+#installation .primary { margin-top: 28px }
+.setup { padding: 0; list-style: none; counter-reset: step }
+.setup li { counter-increment: step; padding-left: 58px; position: relative }
+.setup li+li { margin-top: 32px }
+.setup h3 { margin-bottom: 6px }
+.setup li::before {
+  content: counter(step); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  position: absolute; left: 0; top: -5px; color: var(--mint); background: #132d2e; font-weight: 600;
+}
+code, .modules dt { font: .93em/1.6 Consolas, monospace; color: #c7dafe; overflow-wrap: anywhere }
+.toc, .links { flex-wrap: wrap; column-gap: 22px }
+.toc { margin-bottom: 36px }
+.docs { border-top: 1px solid #2b3c51; padding-block: 38px; display: grid; grid-template-columns: 28% minmax(0,1fr); gap: 6% }
+.docs:last-child { padding-bottom: 0 }
+.docs h3 { line-height: 1.3 }
+.docs>div { max-width: 48rem }
+.docs p+p { margin-top: 14px }
+.formula { border-left: 2px solid var(--mint); padding: 6px 0 6px 18px }
+.formula strong { color: var(--mint) }
+.flow { list-style: none; display: flex; flex-wrap: wrap; padding: 0; gap: 8px; align-items: center; margin-bottom: 20px; font-size: .85rem; font-weight: 550 }
+.flow li { display: flex; align-items: center; color: var(--mint) }
+.flow li+li::before { content: "→"; color: var(--copy); margin-right: 8px }
+.modules { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; color: var(--copy); margin: 18px 0 }
+.modules dt { color: var(--mint); margin-top: 2px }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; margin: 24px 0; text-align: left; color: var(--copy) }
+table caption { text-align: left; margin-bottom: 10px; color: white }
+td, th { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { color: var(--text); font-weight: 550 }
+thead { background: #182537 }
+.snippet { display: grid; justify-items: end; padding: 14px 20px 20px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; margin-top: 20px }
+.snippet button { display: flex; align-items: center; gap: 6px; color: var(--mint); font-size: .86rem; padding-bottom: 8px }
+pre { white-space: pre-wrap; justify-self: start; font-size: .93rem }
+.docs h4 { margin: 26px 0 8px; font-size: 1.06rem }
+footer { gap: 28px; padding-block: 36px; flex-wrap: wrap }
+footer .brand { margin-right: auto; font-size: 1.3rem }
+footer a { color: var(--copy); gap: 7px; font-size: .95rem }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth }
+  a, button { transition: color .18s, background-color .18s, border-color .18s }
+}
+@media (min-width: 1860px) {
+  .hero::before { background-size: 100% 100%, 100% 100%, 1860px auto; mask-image: linear-gradient(90deg, transparent calc(50% - 930px), black calc(50% - 700px), black calc(50% + 700px), transparent calc(50% + 930px)) }
+}
+@media (max-width: 1230px) {
+  .wrap { width: 91% }
+  .actions { gap: 10px }
+  .actions .button { font-size: .89rem; padding-inline: 1rem; min-height: 50px }
+  .pitch p { max-width: 26rem }
+}
+@media (max-width: 1070px) {
+  .hero-grid { grid-template-columns: 47% 50% }
+  .actions .button { font-size: .85rem; padding-inline: .8rem }
+  .bar nav { gap: 18px }
+  .bar nav a { font-size: .86rem }
+  .hero::before { background-size: auto, auto, auto 95%; background-position: center, center, 65% top }
+  .modes { gap: 12px }
+}
+@media (max-width: 940px) {
+  :root { --bar: 68px }
+  .bar { gap: 16px }
+  .brand { margin-right: auto; font-size: 1.4rem }
+  .brand img { width: 34px }
+  #menu { display: grid; width: 40px; height: 44px; place-content: center; font-size: 1.25rem }
+  .mini { display: inline-flex; min-height: 39px; font-size: .85rem; padding: 0 .85rem }
+  .bar nav { position: absolute; inset: 100% 0 auto; height: auto; flex-direction: column; background: #101923; gap: 0; align-items: stretch; padding: 10px 5% 22px; box-shadow: 0 16px 30px #0005 }
+  .bar nav a { padding-block: 10px; height: auto; font-size: 1rem }
+  .bar nav [aria-current]::after, .github-link, #menu[aria-expanded=false] .x, #menu[aria-expanded=true] .menu, .js .bar:not(:has([aria-expanded=true])) nav { display: none }
+  html:not(.js) header { position: relative; margin-bottom: 265px }
+  .wrap { width: 89% }
+  .hero-grid, .split, .three, .docs { grid-template-columns: minmax(0, 1fr); gap: 36px }
+  .hero-grid { padding-block: 58px; max-width: 700px }
+  .hero::before { background: linear-gradient(90deg, #0b1018fa, #0b1018aa 44%, #0b101822), linear-gradient(0deg, var(--bg) 35%, transparent 85%), url("./assets/alpen.webp") 61% 0 / auto 64% no-repeat }
+  h1 { font-size: clamp(3rem, 7.6vw, 4rem) }
+  .pitch p { max-width: 30rem; color: #d7e1ef }
+  .actions .button { font-size: .95rem; padding-inline: 1.2rem }
+  .evidence { padding: 0; border: 0 }
+  .steps article { padding-left: 46px; position: relative }
+  .steps .i { position: absolute; left: 0 }
+  .modes { gap: 15px }
+  .pattern { max-width: 270px; height: 28px; margin-bottom: 18px }
+  .docs { gap: 18px }
+  .setup { margin-top: 12px }
+  .flow { flex-direction: column; align-items: start; gap: 5px }
+  .flow li { flex-direction: column; align-items: start }
+  .flow li+li::before { content: "↓" }
+}
+@media (max-width: 620px) {
+  .bar { gap: 8px }
+  .brand { font-size: 1.25rem; gap: 6px }
+  .brand img { width: 30px }
+  .mini { padding: 0 10px; gap: 5px; font-size: .8rem; min-height: 36px }
+  .hero-grid { padding: 30px 0 50px; gap: 23px }
+  .hero::before { background: linear-gradient(90deg, #0b1018dd, #0b101860 69%, #0b101826), linear-gradient(0deg, var(--bg) 0%, #0b1018db 26%, #0b101835 80%), url("./assets/alpen.webp") 67% top / auto 100% no-repeat; bottom: auto; height: 420px }
+  h1 { font-size: 10.65vw; margin-block: 15px; line-height: 1.08; text-shadow: 0 2px 10px #08112055 }
+  .eyebrow { font-size: .7rem }
+  .actions { display: grid; margin-block: 18px 10px }
+  .actions .button { min-height: 45px; font-size: .94rem }
+  .requirements { font-size: clamp(.65rem, 3.13vw, .83rem); margin: auto; gap: 6px }
+  .pitch p, .split p, #export .wrap>p { font-size: .96rem; line-height: 1.52 }
+  h2 { font-size: clamp(1.86rem,7.3vw,2.3rem) }
+  .evidence p { font-size: .83rem }
+  .block { padding-block: 52px }
+  .sub { font-size: 1.47rem; margin-top: 42px; padding-top: 35px }
+  .setup li { padding-left: 44px }
+  .setup li::before { width: 32px; height: 32px; top: -3px }
+  .note .source { margin: 8px 0 0 }
+  .docs { padding-block: 28px }
+  .docs h3 { font-size: 1.27rem }
+  .links, .toc { gap: 10px 20px }
+  .modules { column-gap: 12px }
+  td, th { padding: 8px 5px; overflow-wrap: anywhere }
+  .snippet { padding: 12px }
+  footer { gap: 18px }
+  footer .brand { width: 100% }
+  footer a { font-size: .83rem }
+}
+@media (max-width: 365px) {
+  .mini .i { display: none }
+  .actions .button, #installation .button { padding-inline: 10px; font-size: .86rem }
+  .requirements { font-size: .62rem }
+  footer { gap: 10px }
+}
