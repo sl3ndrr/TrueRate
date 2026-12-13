@@ -290,7 +290,7 @@ pub fn arguments(
     };
     Ok(EncodeArguments { args, keep_map })
 }
-fn filter_time_base_supported(tools: &ToolCapabilities) -> bool {
+pub(crate) fn filter_time_base_supported(tools: &ToolCapabilities) -> bool {
     if !tools.enc_time_base {
         return false;
     }

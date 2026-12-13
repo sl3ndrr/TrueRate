@@ -117,7 +117,7 @@ fn parse_media(json: &[u8], strict: bool) -> Result<MediaInfo, ProbeError> {
             }
             Some("audio") => info.audio_streams.push(stream.audio()?),
             _ if strict => return Err(ProbeError::InvalidField("zusätzliche Ausgabespur")),
-            _ => {}
+            _ => info.other_streams.push(stream.index),
         }
     }
     Ok(info)

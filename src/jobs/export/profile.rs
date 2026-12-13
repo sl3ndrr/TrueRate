@@ -175,7 +175,9 @@ impl Profile {
             &output,
             |_, _| {},
         )?;
-        media.verify(&output, &input, &plan, options.encoder, &evidence)
+        media
+            .verify(&output, &input, &plan, options.encoder, &evidence)
+            .map(drop)
     }
 }
 

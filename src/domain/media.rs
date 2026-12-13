@@ -13,6 +13,8 @@ pub struct MediaInfo {
     pub video_streams: Vec<VideoStream>,
     /// Alle Audiospuren in Quellreihenfolge.
     pub audio_streams: Vec<AudioStream>,
+    /// Globale Indizes sonstiger Spuren, einschließlich Coverbildern.
+    pub other_streams: Vec<u32>,
 }
 
 impl MediaInfo {

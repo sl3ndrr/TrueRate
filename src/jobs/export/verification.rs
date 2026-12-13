@@ -95,7 +95,7 @@ impl MediaProcesses<'_> {
         plan: &ExportPlan,
         encoder: Encoder,
         evidence: &Verification,
-    ) -> io::Result<()> {
+    ) -> io::Result<f64> {
         let target =
             probe::export_output(&self.tools.ffprobe, output, self.timeout, self.cancelled)
                 .map_err(io::Error::other)?;
@@ -132,6 +132,10 @@ impl MediaProcesses<'_> {
             &check,
             video_bounds,
         )?;
-        check_format_duration(&target, span)
+        check_format_duration(&target, span)?;
+        Ok(video_bounds
+            .duration()?
+            .sub(check.source.duration()?)?
+            .seconds())
     }
 }

@@ -189,6 +189,8 @@ pub struct ReadyAnalysis {
     pub threshold: Threshold,
     /// Zahl aller dekodierten Frames.
     pub frames: usize,
+    /// Unveränderte Quellmesswerte und vorbereitete Diagrammdaten.
+    pub measurements: super::Measurements,
     /// Die Quell-PTS sind durch Eingangs- oder Paket-PTS bestätigt.
     pub pts_verified: bool,
     /// Gesichertes exklusives Ende in Quellticks.
@@ -245,6 +247,17 @@ pub enum Outcome {
     Failed(String),
 }
 
+/// Prüfbericht einer freigegebenen Ausgabe. Die PTS- und Tonprüfung ist bestanden.
+#[derive(Clone, Copy, Debug)]
+pub struct ExportReport {
+    /// Anzahl unverändert kopierter und geprüfter Audiospuren.
+    pub audio_tracks: usize,
+    /// Abweichung der gemessenen Videolaufzeit in Sekunden.
+    pub duration_delta: f64,
+    /// Größe der freigegebenen Ausgabe in Bytes.
+    pub bytes: u64,
+}
+
 /// Zuverlässig übermittelte Zustandsereignisse.
 /// Empfänger können Ereignisse früherer Generationen anhand von `run` verwerfen.
 #[derive(Debug)]
@@ -255,6 +268,13 @@ pub enum Event {
         run: JobRun,
         /// Gegenwärtiger Zustand.
         status: Status,
+    },
+    /// Prüfbericht unmittelbar vor dem erfolgreichen Export-Endereignis.
+    Report {
+        /// Exportlauf.
+        run: JobRun,
+        /// Gemessene Werte der geprüften Ausgabe.
+        report: ExportReport,
     },
     /// Warnung zur Bereinigung eines Jobordners.
     Warning {

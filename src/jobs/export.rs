@@ -14,7 +14,7 @@ use std::{
 
 use crate::{
     domain::{
-        plan::{ExportPlan, PlanError, SourceTimeline},
+        plan::{ExportPlan, SourceTimeline},
         time::Stamp,
         verify::invalid,
     },
@@ -28,8 +28,9 @@ use crate::{
 };
 
 use super::{
-    Event, ExportMode, ExportRequest, Outcome, ReadyAnalysis, SourceKey, Status,
+    Event, ExportMode, ExportReport, ExportRequest, Outcome, ReadyAnalysis, SourceKey, Status,
     analyze::verify_source,
+    preview::plan_error,
     publish,
     worker::{Cancellation, Shared},
     workspace::{Cache, ExportDir},
@@ -66,7 +67,13 @@ pub(super) fn run(
     status(Status::CheckingSource);
     let result = execute(request, assessment, cache, shared, stop, &status, &progress);
     match result {
-        Ok(path) => Outcome::Exported { path },
+        Ok((path, report)) => {
+            let _ = shared.events.send(Event::Report {
+                run: request.run,
+                report,
+            });
+            Outcome::Exported { path }
+        }
         Err(_) if stop.is_cancelled() => Outcome::Cancelled,
         Err(error) => Outcome::Failed(error.to_string()),
     }
@@ -80,7 +87,7 @@ fn execute(
     stop: &Cancellation,
     status: impl Fn(Status),
     progress: impl Fn(usize, Option<u16>) + Sync,
-) -> io::Result<std::path::PathBuf> {
+) -> io::Result<(std::path::PathBuf, ExportReport)> {
     let source = cache
         .filter(|cache| cache.source.key == assessment.source)
         .ok_or_else(|| invalid("Die geprüfte Messreihe gehört zu einer anderen Quelle."))?;
@@ -181,7 +188,7 @@ fn execute(
         )?;
         let encoded = temporary_state(&temporary)?;
         status(Status::VerifyingOutput);
-        media.verify(&temporary, &input, &plan, options.encoder, &evidence)?;
+        let duration_delta = media.verify(&temporary, &input, &plan, options.encoder, &evidence)?;
         build.check_tools(media.tools)?;
         if temporary_state(&temporary)? != encoded {
             return Err(invalid(
@@ -195,29 +202,20 @@ fn execute(
             .file_stem()
             .ok_or_else(|| invalid("Dateiname der Quelle fehlt."))?;
         let target = workspace.path().parent().expect("Jobordner unter dem Ziel");
-        publish::verified(&temporary, target, stem, ext, stop, || {
+        let path = publish::verified(&temporary, target, stem, ext, stop, || {
             status(Status::Publishing)
-        })
+        })?;
+        Ok((
+            path,
+            ExportReport {
+                audio_tracks: current.audio_streams.len(),
+                duration_delta,
+                bytes: encoded.0,
+            },
+        ))
     })();
     warn_cleanup(workspace, shared, request);
     result
-}
-
-fn plan_error(error: PlanError) -> io::Error {
-    match error {
-        PlanError::DurationError { error, limit } => {
-            let (n, d) = error.parts();
-            let (u, v) = limit.parts();
-            invalid(format!(
-                "Die CFR-Ausgabe weicht um {n}/{d} s ab. Erlaubt sind weniger als {u}/{v} s. Wähle VFR oder eine andere Bildrate."
-            ))
-        }
-        PlanError::NativeGap(pts) => invalid(format!(
-            "Ab Quell-PTS {} fehlt ein Haltebild im Abstand von höchstens 500 ms.",
-            pts.pts()
-        )),
-        _ => invalid(format!("Exportplan ist nicht darstellbar: {error:?}")),
-    }
 }
 
 fn temporary_state(path: &Path) -> io::Result<(u64, std::time::SystemTime)> {

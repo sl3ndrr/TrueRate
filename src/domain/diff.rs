@@ -56,6 +56,11 @@ impl Threshold {
         Self(value)
     }
 
+    /// Liefert die Schwelle in Hundertsteln einer Graustufe pro Pixel.
+    pub const fn hundredths(self) -> u32 {
+        self.0
+    }
+
     /// Prüft eine Differenzsumme für die gemeinsame, positive Pixelzahl.
     pub fn is_duplicate(self, sum: u64, pixel_count: NonZeroUsize) -> bool {
         u128::from(sum) * 100 <= u128::from(self.0) * pixel_count.get() as u128

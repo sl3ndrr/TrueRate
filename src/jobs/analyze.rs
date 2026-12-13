@@ -109,9 +109,9 @@ impl Analyzer<'_> {
             verified_end,
             preview_end: verified_end.or_else(|| timeline::preview_end(&timeline.samples)),
         };
-        let ready = self.evaluate(&source, &timeline.samples, request.threshold)?;
         let cache = Cache::store(self.root, source, &timeline.samples, self.cancelled)
             .map_err(work_error)?;
+        let ready = self.evaluate(&cache.source, timeline.samples, request.threshold)?;
         verify_source(&cache.source)?;
         Ok((ready, cache))
     }
@@ -119,7 +119,7 @@ impl Analyzer<'_> {
     pub fn recompute(&self, cache: &Cache, threshold: Threshold) -> JobResult<ReadyAnalysis> {
         verify_source(&cache.source)?;
         let samples = cache.load(self.cancelled).map_err(work_error)?;
-        let ready = self.evaluate(&cache.source, &samples, threshold)?;
+        let ready = self.evaluate(&cache.source, samples, threshold)?;
         verify_source(&cache.source)?;
         Ok(ready)
     }
@@ -171,16 +171,17 @@ impl Analyzer<'_> {
     fn evaluate(
         &self,
         source: &Source,
-        samples: &[FrameSample],
+        samples: Vec<FrameSample>,
         threshold: Threshold,
     ) -> JobResult<ReadyAnalysis> {
         self.check_stop()?;
         let metrics = source
             .preview_end
             .map(|end| {
-                let analysis = stats::analyze(samples, FRAME_BYTES, threshold, Some(end)).map_err(
-                    |error| format!("Analyse konnte nicht ausgewertet werden: {error:?}"),
-                )?;
+                let analysis = stats::analyze(&samples, FRAME_BYTES, threshold, Some(end))
+                    .map_err(|error| {
+                        format!("Analyse konnte nicht ausgewertet werden: {error:?}")
+                    })?;
                 self.check_stop()?;
                 let cadence = cadence::assess(&analysis, source.rate).map_err(|error| {
                     format!("Fehler bei der Auswertung des Zeitrasters: {error:?}")
@@ -213,6 +214,7 @@ impl Analyzer<'_> {
             media: Arc::clone(&source.media),
             threshold,
             frames: samples.len(),
+            measurements: super::Measurements::new(samples),
             pts_verified: source.pts_verified,
             verified_end: source.verified_end,
             metrics,

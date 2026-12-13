@@ -8,6 +8,10 @@ use super::{Check, invalid};
 pub(crate) struct Time(i128, i128);
 
 impl Time {
+    pub fn seconds(self) -> f64 {
+        self.0 as f64 / self.1 as f64
+    }
+
     pub fn from_stamp(stamp: Stamp) -> Self {
         let (num, den) = stamp.time_base().seconds_per_tick().parts();
         Self::reduce(i128::from(stamp.pts()) * i128::from(num), i128::from(den))
