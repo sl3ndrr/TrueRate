@@ -4,7 +4,22 @@ TrueRate analysiert lokal die effektive Bildrate von Videos und exportiert die
 geprüfte Zeitachse als VFR oder CFR. Die deutschsprachige Oberfläche zeigt
 Stream-Timing, geschätzte effektive Bildrate, Duplikatanteil und Inhaltsrhythmus.
 
-## Voraussetzungen
+## Download für Windows 11 x64
+
+1. Öffne das [aktuelle Release](https://github.com/sl3ndrr/TrueRate/releases/latest),
+   lade das Windows-x64-ZIP unter **Assets** herunter und entpacke es vollständig.
+2. Starte `truerate.exe`. Rust und die Build Tools brauchst du nur zum
+   Kompilieren.
+3. TrueRate benötigt `ffmpeg.exe` und `ffprobe.exe`. Beide sind separat
+   erhältlich, etwa im [getesteten FFmpeg-9.1-Paket](https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip).
+   Entpacke das Paket und wähle in **Einstellungen → Ordner wählen** den
+   enthaltenen Ordner `bin`. Alternativ kannst du die beiden EXE-Dateien in
+   einen Unterordner `tools` neben `truerate.exe` legen.
+4. Ziehe ein Video ins Fenster und klicke auf **Analysieren**. Wähle zum
+   Exportieren VFR für die ursprünglichen Bildzeitpunkte oder CFR für eine
+   feste Bildrate.
+
+## Voraussetzungen für den eigenen Build
 
 - Windows 11 x64.
 - Rust stable mit dem Standardhost `x86_64-pc-windows-msvc`. Das Paket verwendet
@@ -114,6 +129,12 @@ cargo test --locked --test e2e gpu_when_requested -- --ignored --nocapture
 `TRUERATE_FFMPEG_DIR` ist für die Medienfälle erforderlich. Der
 [CI-Workflow](.github/workflows/ci.yml) zeigt Download, SHA-256 und
 Voraussetzungen des Referenzbuilds.
+
+## Mitwirkende
+
+- [@sl3ndrr](https://github.com/sl3ndrr) – Projektleitung und Entwicklung
+- [@codex](https://github.com/codex) – KI-Unterstützung bei Planung,
+  Implementierung, Tests und Release-Dokumentation
 
 ## Durchgeführte Sichtprüfungen für TR-07
 
