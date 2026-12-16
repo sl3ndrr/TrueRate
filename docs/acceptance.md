@@ -117,3 +117,21 @@ cargo test --release --locked --test e2e damaged_source_and_active_cancellation 
 - In den lokalen Abnahmefällen sind keine Produktfehler offen. Die
   handgeschriebenen Dateien liegen bei höchstens 350 Zeilen. Der Testhelfer
   `tests/support/mod.rs` erreicht 350 Zeilen, `tests/e2e.rs` hat 337 Zeilen.
+
+## Windows-Toolchain und Abhängigkeiten, 16. Dezember 2026
+
+Verglichen wurden `main` bei `5aa9496` und der Update-Branch mit
+`eframe` 0.38.1 und `egui_plot` 0.39.0. Beide liefen auf Windows 11 26H2
+(Build 26300.10253) mit Rust 1.100.1 für `x86_64-pc-windows-msvc`, dem
+LLVM-Linker aus Rust und Windows SDK 10.0.26100. Das vorhandene
+FFmpeg-/FFprobe-Paket 9.1 wurde erneut heruntergeladen und gegen den oben
+angegebenen Anbieter-Hash geprüft. Der CI-Installationsschritt prüft nun
+zusätzlich die benötigten Encoder.
+
+| Prüfung | Ergebnis auf beiden Ständen |
+| --- | --- |
+| `cargo fmt --all -- --check`, `cargo check --locked` und beide Clippy-Aufrufe der Windows-CI | Bestanden |
+| `cargo test --locked` | 53 bestanden, 10 ignoriert. Der simulierte CUDA-Fehler löste den CPU-Rückfall aus. |
+| Reale FFmpeg-Fälle | Sechs CPU-Fälle und der separate Test `real_export_profiles` bestanden. Geprüft wurden Formate, Bild- und Paketzeitstempel, Audio-Stream-Copy, Export und Abbruch. |
+| `gpu_when_requested` mit `TRUERATE_TEST_GPU=1` | Bestanden auf einer RTX 5070 mit Treiber 621.47. CUDA lieferte dieselbe Bildauswahl wie die CPU. H.264-NVENC und HEVC-NVENC lieferten je 60 CFR-Bilder bei 30 fps. |
+| `build.bat` und Windows-Start | Beide Builds öffneten ein reagierendes Hauptfenster und beendeten sich mit Exitcode 0. Die Update-EXE wurde aus einem lokal im bisherigen Release-Aufbau erstellten ZIP gestartet. |
